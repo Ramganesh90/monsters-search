@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pipwren prototype</title>
+<meta name="claude:search" content="A working prototype of Pipwren, a personal AI assistant shown as a small wren named Pip. You tell it promises you made to people, approve what it drafts, and set how much it may do alone. Marigold sky, illustrated bird, promise list. Also: Jarvis-style assistant, promise tracker, AI companion.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#ffc83d,#2c1738);--hill:light-dark(#f7a92b,#3f2150);--hill2:light-dark(#e98a1c,#542b62);--sun:light-dark(#fff0b8,#ffdc84);--ink:light-dark(#2b1409,#fff3df);--soft:light-dark(#6b4a37,#d9bfd0);--card:light-dark(#fff,#3b2148);--line:light-dark(#ecd9c4,#5d3b6b);--page:light-dark(#fff,#1f0f29);--red:light-dark(#c4183f,#ff8098);--onred:light-dark(#fff,#2b0a14);--leaf:light-dark(#3f7a34,#6fae5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,"Trebuchet MS",sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,38px)}p{margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:22px;background:none;font-weight:700;cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:var(--onred)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+.sky{background:var(--sky);position:relative;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding-block:14px}
+h1{font-size:34px}header p{color:var(--ink);font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,3vw,44px);align-items:end;padding-bottom:32px}
+.bubble{background:var(--card);border-radius:24px;padding:16px 20px;font-size:18px;font-weight:600;position:relative;max-width:560px;min-height:84px}
+.bubble::after{content:"";position:absolute;bottom:-15px;left:66%;border:solid transparent;border-width:16px 14px 0;border-top-color:var(--card)}
+.bubble div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+svg.bird{display:block;width:100%;height:auto;margin-top:4px;overflow:visible}
+form{display:flex;gap:8px;background:var(--card);border-radius:30px;padding:8px;position:relative}
+form input{flex:1;border:0;background:none;padding:0 12px;font-size:16px}
+form input::placeholder{color:var(--soft);opacity:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;position:relative}
+.chips button{font-size:14px;background:var(--sky)}
+.note{font-size:14px;margin-top:10px;position:relative}
+.list{background:var(--card);border-radius:28px;padding:22px;position:relative;align-self:stretch}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.p{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.top+*>.p:first-child{border:0}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:600 20px Fredoka,sans-serif;background:light-dark(#f7a92b,#7a4488);color:var(--ink)}
+.p h3{font-size:19px}.meta,.soft{color:var(--soft);font-size:14px}
+.draft{margin-top:8px;padding:10px 14px;border-radius:14px;background:light-dark(#fff1cf,#1f0f29);font-size:15px;overflow-wrap:anywhere}
+.p .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.low{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);padding-block:clamp(36px,5vw,64px)}
+.low .soft{font-size:16px;margin-top:8px;max-width:60ch}
+.sk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:4px 16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.sk h3{font-size:20px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2px solid var(--ink);border-radius:26px;padding:3px}
+.seg button{border:0;padding:4px;font-size:15px}.seg [aria-pressed=true]{background:var(--ink);color:var(--page)}
+.seg button:disabled{opacity:.5;cursor:not-allowed}
+.e{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.body{transform-origin:300px 390px}.jaw{transform-origin:455px 158px}
+@keyframes bob{50%{transform:translateY(5px)}}@keyframes jaw{50%{transform:rotate(16deg)}}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.eye{transform-origin:414px 152px;animation:blink 5s infinite}
+.talk .body{animation:bob .5s infinite}.talk .jaw{animation:jaw .25s infinite}
+@media(max-width:820px){.hero,.low{grid-template-columns:minmax(0,1fr)}svg.bird{max-width:480px;margin-inline:auto}.list{padding:18px}}
+@media(max-width:480px){.sk{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div class="sky"><div class="in">
+<header><h1>Pipwren</h1><p>Keeps the promises you make to your people</p><button id="voice" hidden aria-pressed="false">Voice off</button></header>
+<main class="hero">
+<section aria-label="Talk to Pip">
+<div class="bubble" aria-live="polite"><span id="say"></span><div id="ask" hidden></div></div>
+<svg class="bird" id="bird" viewBox="0 0 640 440" role="img" aria-label="Pip, a small brown wren, perched on a branch">
+<circle cx="180" cy="190" r="150" fill="var(--sun)"/>
+<path d="M-900 440V370Q-300 270 60 350T640 320T1800 340V900H-900Z" fill="var(--hill)"/>
+<path d="M-900 900V430Q-100 380 260 415T1800 390V900Z" fill="var(--hill2)"/>
+<path d="M-900 392Q100 372 330 392T640 366" fill="none" stroke="#5b2c14" stroke-width="20" stroke-linecap="round"/>
+<path d="M480 382Q530 400 566 432M90 380Q60 345 66 310" fill="none" stroke="#5b2c14" stroke-width="9" stroke-linecap="round"/>
+<g fill="var(--leaf)"><path d="M66 312Q30 290 40 250Q78 268 66 312Z"/><path d="M70 330Q104 316 110 280Q70 288 70 330Z"/><path d="M600 368Q620 320 664 322Q656 366 600 368Z"/></g>
+<g fill="#c4183f"><circle cx="560" cy="430" r="15"/><circle cx="586" cy="416" r="14"/><circle cx="540" cy="412" r="13"/></g>
+<g class="body">
+<g stroke="#5b2c14" stroke-width="7" stroke-linecap="round" fill="none"><path d="M292 345L286 386M286 386l-20 4M286 386l20 5M342 340L346 388M346 388l-20 4M346 388l22 3"/></g>
+<path d="M176 275Q128 180 104 84Q136 66 168 78Q196 160 246 226Z" fill="#7a3514"/>
+<g stroke="#4a1d09" stroke-width="6" stroke-linecap="round"><path d="M116 112L172 98M126 142L182 126M138 172L196 154M152 204L214 184"/></g>
+<path id="bd" d="M168 272C168 196 244 158 322 158C344 92 440 88 460 152C470 200 446 226 434 266C416 332 352 362 290 357C218 351 170 326 168 272Z" fill="#a9501f"/>
+<clipPath id="c"><use href="#bd"/></clipPath>
+<g clip-path="url(#c)"><path d="M470 158C400 168 380 210 372 262C350 318 260 322 180 318L200 380H480Z" fill="#fbe3bd"/><path d="M170 300C240 372 380 350 440 250L450 380H170Z" fill="#e3b27a" opacity=".65"/><path d="M300 170Q340 90 420 100L400 90L280 120Z" fill="#c96a30"/></g>
+<path d="M364 150Q404 118 454 142" fill="none" stroke="#fff0d0" stroke-width="9" stroke-linecap="round"/>
+<path d="M176 268C216 206 312 204 356 246C330 304 250 318 172 292Z" fill="#7a3514"/>
+<g stroke="#d98a4e" stroke-width="6" stroke-linecap="round" fill="none"><path d="M230 240Q222 262 230 288M262 230Q254 260 264 292M294 230Q288 258 298 282M324 236Q320 252 326 266"/></g>
+<g class="eye"><circle cx="414" cy="152" r="11" fill="#1c0c05"/><circle cx="418" cy="148" r="3.5" fill="#fff"/></g>
+<path class="jaw" d="M453 160L502 159Q476 172 452 170Z" fill="#5a3a20"/><path d="M454 144Q490 142 518 154Q484 160 454 162Z" fill="#3b2413"/>
+</g></svg>
+<form id="f"><input id="q" autocomplete="off" aria-label="Tell Pip something" placeholder="I told Meera I'd…"><button type="button" id="mic" hidden>Talk</button><button class="go">Tell Pip</button></form>
+<div class="chips" id="chips"></div>
+<p class="note" id="mode">Prototype with sample people. Pip answers from a small script here, and nothing is really sent, booked or bought.</p>
+</section>
+<section class="list" aria-label="Promises"><div class="top"><h2>Your promises</h2><span class="soft" id="count"></span></div><div id="ps"></div></section>
+</main></div></div>
+<div class="in low">
+<section><h2>Pip earns trust, one skill at a time</h2><p class="soft">Approve the same kind of job three times and Pip asks to do it alone. Undo one, and Pip goes back to asking.</p><div id="sk"></div></section>
+<section><div class="top"><h2>What Pip did</h2><button id="reset">Start over</button></div><p class="soft">Everything Pip handles is listed here, and any promise can be put back.</p><div id="log"></div></section>
+</div>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),KEY='pipwren1';
+const SK={message:['Send messages','sent it'],calendar:['Book time','booked it'],reminder:['Nudge you','set the nudge'],buy:['Spend money','ordered it']};
+const LV=['Watch','Ask me','Do it'];
+const seed=()=>({n:5,ps:[
+{id:1,who:'Meera',what:'Send the photos from the trip',when:'Tonight',kind:'message',draft:'Hi Meera! Here are the trip photos, as promised. The one of you and the goat is my favourite.',st:'open'},
+{id:2,who:'Dad',what:'Call about his check-up',when:'Sunday',kind:'calendar',draft:'Sunday 6:00 pm, 30 minutes: call Dad. Ask how the check-up went.',st:'open'},
+{id:3,who:'Sam',what:'Return the drill',when:'Saturday',kind:'message',draft:'Hey Sam, I still have your drill! Can I drop it off Saturday morning?',st:'open'},
+{id:4,who:'Leela',what:'Get her a birthday book',when:'Friday',kind:'buy',draft:'An illustrated bird guide, gift wrapped, arriving Thursday. Around $24.',st:'open'}],
+sk:{message:{lv:1,ok:2},calendar:{lv:1,ok:0},reminder:{lv:2,ok:3},buy:{lv:1,ok:1}},
+log:['Nudged you to water Nani’s plants','Nudged you to ask Ben about his interview','Wrote a draft for Meera and waited for your yes','Found a slot on Sunday for Dad and waited for your yes','Noticed Leela’s birthday is Saturday'].map(t=>({t,id:0})),say:'You made four promises this week. Meera’s photos are due tonight, and I’ve written the message. Shall I send it?',ask:null,chat:[]});
+let S;try{S=JSON.parse(localStorage[KEY])}catch{}S??=seed();
+const save=()=>{try{localStorage[KEY]=JSON.stringify(S)}catch{}};
+let tts=null,voice=false,sample=null,busy=false,tm;
+const talk=t=>{S.say=t;$('bird').classList.add('talk');clearTimeout(tm);tm=setTimeout(()=>$('bird').classList.remove('talk'),Math.min(4500,t.length*45));if(tts&&voice)tts.speak(t.slice(0,1900)).catch(()=>{})};
+function draw(){
+ $('say').textContent=S.say;$('ask').hidden=!S.ask;
+ $('ask').innerHTML=S.ask?'<button class="go" data-a="yes">Yes, go ahead</button><button data-a="no">Keep asking me</button>':'';
+ const o=S.ps.filter(p=>p.st==='open');$('count').textContent=o.length+' open, '+S.ps.filter(p=>p.st==='kept').length+' kept';
+ $('ps').innerHTML=o.map(p=>{const w=S.sk[p.kind].lv===0;return `<article class="p"><div class="av">${esc([...p.who][0])}</div><div><h3>${esc(p.what)}</h3><p class="meta">For ${esc(p.who)}, ${esc(p.when)}</p>${w?'':`<div class="draft">${esc(p.draft)}</div>`}<div class="acts">${w?'':`<button class="go" data-a="ok" data-i="${p.id}">${{message:'Send',calendar:'Book it',reminder:'Set nudge',buy:'Order it'}[p.kind]}</button>`}<button data-a="did" data-i="${p.id}">I did it</button><button data-a="drop" data-i="${p.id}">Drop</button></div></div></article>`}).join('')||'<p class="draft">Every promise is kept. Tell Pip about the next one.</p>';
+ $('sk').innerHTML=Object.entries(SK).map(([k,[n]])=>{const s=S.sk[k];return `<div class="sk"><div><h3>${n}</h3><p class="meta">${k==='buy'?'Money always needs your yes':s.lv===2?'Pip does this alone':s.lv===0?'Pip only keeps the list':Math.min(s.ok,3)+' of 3 approvals so far'}</p></div><div class="seg" role="group" aria-label="${n}">${LV.map((l,i)=>`<button data-a="lv" data-k="${k}" data-i="${i}" aria-pressed="${s.lv===i}" ${k==='buy'&&i===2?'disabled':''}>${l}</button>`).join('')}</div></div>`}).join('');
+ $('log').innerHTML=S.log.slice(0,8).map((e,i)=>`<div class="e"><span>${esc(e.t)}</span>${e.id?`<button data-a="undo" data-i="${i}">Undo</button>`:''}</div>`).join('')||'<p class="draft">Nothing yet.</p>';
+ save()}
+const act=(p,auto)=>{p.st='kept';S.log.unshift({t:`${p.what}, for ${p.who}: ${auto?'Pip':'you said yes and Pip'} ${SK[p.kind][1]}`,id:p.id,auto})};
+const sweep=k=>{const d=S.ps.filter(p=>p.st==='open'&&p.kind===k&&S.sk[k].lv===2);d.forEach(p=>act(p,true));return d.length};
+const add=x=>{const kind=SK[x.kind]?x.kind:'reminder',c=(v,d,n)=>String(v||d).slice(0,n);const p={id:S.n++,who:c(x.who,'You',30),what:c(x.what,'Something',90),when:c(x.when,'Soon',30),kind,draft:c(x.draft,'I’ll nudge you in time.',400),st:'open'};S.ps.unshift(p);if(S.sk[kind].lv===2)act(p,true);return p};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,k=b.dataset.k,p=S.ps.find(p=>p.id===i);
+ if(a==='ok'){act(p);const s=S.sk[p.kind];s.ok++;if(s.ok>=3&&s.lv===1&&p.kind!=='buy'){S.ask=p.kind;talk(`Done, ${p.who} is taken care of. That’s three you approved. May I ${SK[p.kind][0].toLowerCase()} on my own from now on?`)}else talk(`Done. Your promise to ${p.who} is kept.`)}
+ if(a==='did'){p.st='kept';S.log.unshift({t:`${p.what}, for ${p.who}: you did it yourself`,id:p.id,self:1});talk(`Lovely. ${p.who} will be glad.`)}
+ if(a==='drop'){p.st='dropped';S.log.unshift({t:`${p.what}, for ${p.who}: dropped`,id:p.id,self:1});talk(`Dropped. You might want to let ${p.who} know.`)}
+ if(a==='yes'||a==='no'){const q=S.ask;S.ask=null;if(a==='yes'){S.sk[q].lv=2;const n=sweep(q);talk(`Thank you. ${n?`I just handled ${n} more. `:''}You can undo anything I do.`)}else{S.sk[q].ok=0;talk('Of course. I’ll keep asking.')}}
+ if(a==='lv'){S.sk[k].lv=i;if(S.ask===k)S.ask=null;const n=sweep(k);talk([`I’ll only watch and keep the list.`,`I’ll prepare it and wait for your yes.`,`I’ll do these alone.${n?` I just handled ${n}.`:''}`][i])}
+ if(a==='undo'){const l=S.log.splice(i,1)[0],q=S.ps.find(x=>x.id===l.id);if(q){q.st='open';const s=S.sk[q.kind];if(!l.self){s.ok=l.auto?0:Math.max(0,s.ok-1);if(l.auto)s.lv=1}if(S.ask===q.kind)S.ask=null;talk(l.auto?'Undone. I got ahead of you, so I’ll ask first again.':'Undone. It’s back on your list.')}}
+ if(a==='chip'){$('q').value=b.textContent;$('f').requestSubmit();return}
+ draw()});
+function script(t){
+ const m=t.match(/\b(?:told|promised)\s+(?:my\s+)?([\p{L}'’]+)\s*(?:that\s+)?(?:(?:i['’]?(?:d|ll)|i would|i will|to)\s+)?(.+)/iu);
+ if(m){const w=m[2].match(/\b(?:on |by )?(tonight|today|tomorrow|this weekend|next week|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/i),cap=s=>s[0].toUpperCase()+s.slice(1),what=cap((w?m[2].replace(w[0],''):m[2]).replace(/\s+/g,' ').replace(/[\s.!]+$/,'')||'Something'),who=cap(m[1]),when=w?cap(w[1]):'Soon';
+  const kind=/\b(buy|order|get (her|him|them))\b/i.test(t)?'buy':/\b(call|visit|meet|dinner|lunch|come)\b/i.test(t)?'calendar':/\b(send|text|email|reply|share)\b/i.test(t)?'message':'reminder';
+  const draft={message:`Hi ${who}, as promised: ${what[0].toLowerCase()+what.slice(1)}.`,calendar:`${when}, 30 minutes: ${what}.`,reminder:`I’ll nudge you: ${what}.`,buy:`I’ll find three options and wait for your pick.`}[kind];
+  const p=add({who,what,when,kind,draft});return p.st==='kept'?`Got it. That one’s small, so I took care of it for ${who}.`:`Got it, a promise to ${who}. I’ve prepared it for you.`}
+ const o=S.ps.filter(p=>p.st==='open');
+ if(/promis|owe|today|forget|list|what/i.test(t))return o.length?`You still owe ${o.map(p=>`${p.who} (${p.when.replace(/^To/,'to')})`).join(', ')}.`:'Nothing open. You’ve kept every promise.';
+ return 'Tell me who you promised and what, like “I told Sam I’d call on Friday”.'}
+$('f').onsubmit=async e=>{e.preventDefault();const t=$('q').value.trim();if(!t||busy)return;$('q').value='';busy=true;S.ask=null;let r;
+ if(sample){$('say').textContent='Let me think…';$('ask').hidden=true;try{
+  const j=await sample.json(`You are Pip, a small warm wren, the voice of the personal assistant Pipwren. It keeps promises the user makes to people in their life. Reply in 1-3 short plain sentences, kind and lightly witty, no emoji. This is a prototype: never claim you really sent, booked or bought anything outside it. You can help with general questions too.
+Today is ${new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'})}.
+Open promises: ${JSON.stringify(S.ps.filter(p=>p.st==='open').map(({id,who,what,when,kind})=>({id,who,what,when,kind})))}
+Recent chat: ${JSON.stringify(S.chat.slice(-6))}
+User says: ${JSON.stringify(t)}
+Return only JSON: {"reply":string,"add":[{"who":string,"what":short imperative,"when":short,"kind":"message"|"calendar"|"reminder"|"buy","draft":the ready message text, or calendar entry, nudge or shopping plan}],"done":[ids the user says they finished]}. Use add only for new promises the user states.`,{cache:false});
+  r=String(j.reply||'Noted.');(Array.isArray(j.add)?j.add:[]).slice(0,5).forEach(add);(Array.isArray(j.done)?j.done:[]).forEach(i=>{const p=S.ps.find(p=>p.id===i&&p.st==='open');if(p){p.st='kept';S.log.unshift({t:`${p.what}, for ${p.who}: you did it yourself`,id:p.id,self:1})}});
+ }catch(x){if(x?.code==='not_granted'){sample=null;$('mode').textContent=MODE}}}
+ r??=script(t);S.chat=[...S.chat,{user:t,pip:r}].slice(-6);talk(r);busy=false;draw()};
+$('reset').onclick=()=>{S=seed();draw()};
+$('chips').innerHTML=['I promised Asha I’d call her tomorrow','I told Ben I’d send the recipe tonight','Who am I forgetting?'].map(c=>`<button type="button" data-a="chip">${c}</button>`).join('');
+const MODE=$('mode').textContent,use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+use('sample').then(s=>{if(s){sample=s;$('mode').textContent='Prototype with sample people. Pip’s replies come live from Claude, but nothing is really sent, booked or bought.'}});
+use('tts').then(t=>{if(!t)return;tts=t;const v=$('voice');v.hidden=false;v.onclick=()=>{voice=!voice;v.textContent=voice?'Voice on':'Voice off';v.setAttribute('aria-pressed',voice);voice?talk(S.say):t.stop()}});
+use('dictation').then(d=>{if(!d)return;const m=$('mic');let on=false,fin='';m.hidden=false;
+ d.onPartial(({text})=>$('q').value=(fin+' '+text).trim());d.onFinal(({text})=>{fin=(fin+' '+text).trim();$('q').value=fin});
+ d.onState(({state})=>{on=state==='listening';m.textContent=on?'Done':'Talk'});
+ m.onclick=()=>{if(on)d.stop().then(()=>$('f').requestSubmit()).catch(()=>{});else{fin='';d.start().catch(x=>{if(x?.code==='not_granted')m.hidden=true})}}});
+draw();
+}</script></body></html>
